@@ -15,7 +15,8 @@ API_ID = os.getenv("API_ID")
 API_HASH = os.getenv("API_HASH")
 SESSION_STR = os.getenv("TELEGRAM_SESSION_1")
 CLEAN_ID = os.getenv("CHANNEL_ID", "@smartgahr").replace("@", "")
-TRACKER = os.getenv("CLICK_TRACKER_URL", "").strip()
+TRACKER = (os.getenv("CLICK_TRACKER_URL", "").strip() or "https://smartgahr.in").rstrip("/")
+SITE_URL = (TRACKER or "https://smartgahr.in").rstrip("/")
 IST = timezone(timedelta(hours=5, minutes=30))
 
 if not API_ID or not API_HASH:
@@ -33,8 +34,8 @@ def _content_cfg():
 
 def _get_delay():
     cfg = _content_cfg()
-    min_s = cfg.get("group_post_delay_min", 300)
-    max_s = cfg.get("group_post_delay_max", 600)
+    min_s = cfg.get("group_post_delay_min", 90)
+    max_s = cfg.get("group_post_delay_max", 180)
     return (min_s, max_s)
 
 def _group_window():
@@ -244,7 +245,9 @@ def build_message(product, src=None):
         f"⚡ DEAL ALERT!\n{name[:50]}\n💸 Just {price}\n✅ {fix}\n🛒 {link}\n\n💰 {promo} — verified deals + price-drop alerts, free",
         f"🚨 {drop}% OFF: {name[:50]}\n{mrp} → {price}\n✅ {fix}\n🔗 {link}\n\n📢 Join {promo} — \"ye mat lo\" warnings + daily price alerts",
     ]
-    return random.choice(templates)
+    msg = random.choice(templates)
+    msg += f"\n🌐 {SITE_URL.replace('https://', '')} — 50+ live deals under ₹999"
+    return msg
 
 
 def mark_send_status(group, status):
@@ -264,6 +267,21 @@ def mark_send_status(group, status):
         os.replace(tmp, state_path)
     except Exception as e:
         log.debug("Could not update send status for %s: %s", group, e)
+
+
+def _mark_flood(group, seconds):
+    """Record flood_until so this group is skipped for N seconds without
+    blocking the whole loop (old behaviour slept in-line = stalled run)."""
+    state = _load_state()
+    entry = state.setdefault(group, {})
+    entry["flood_until"] = (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat()
+    _save_state(state)
+
+
+def _in_flood_cooldown(state, group):
+    e = state.get(group) or {}
+    dt = _parse_when(e.get("flood_until"))
+    return dt is not None and datetime.now(timezone.utc) < dt
 
 
 def _load_state():
@@ -360,8 +378,9 @@ async def post_to_group(client, group, message, product_name, retries=2):
             return True
         except FloodWaitError as e:
             wait = e.seconds + random.randint(60, 300)
-            log.warning("Flood wait %ds for %s (attempt %d/%d)", wait, group, attempt + 1, retries + 1)
-            await asyncio.sleep(wait)
+            log.warning("Flood wait %ds for %s — skipping, moving to next group", wait, group)
+            _mark_flood(group, wait)
+            return False
         except (ChatWriteForbiddenError, ChatGuestSendForbiddenError):
             log.warning("Cannot write in %s (blocked/no permission)", group)
             mark_send_status(group, "blocked")
@@ -388,6 +407,10 @@ async def main():
 
     state = _load_state()
     due = [g for g in groups if not _group_posted_today(state, g)]
+    flood_skipped = [g for g in due if _in_flood_cooldown(state, g)]
+    if flood_skipped:
+        log.info("Skipping %d groups in flood cooldown", len(flood_skipped))
+        due = [g for g in due if not _in_flood_cooldown(state, g)]
     skipped_today = len(groups) - len(due)
     if skipped_today:
         log.info("Skipped %d groups within the %gh min-gap", skipped_today, _group_min_gap_hours())

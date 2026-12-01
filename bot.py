@@ -152,7 +152,7 @@ async def referral(update, context):
     else:
         status_line = (
             f"🎯 *Aapka Referral Link*\n\n"
-            f"2 friends ko invite karo → *{PREMIUM_DURATION_DAYS} din FREE Premium* unlock! 🔓\n"
+            f"{PREMIUM_UNLOCK} friends ko invite karo → *{PREMIUM_DURATION_DAYS} din FREE Premium* unlock! 🔓\n"
             f"Premium me milega: secret deals, early access, exclusive discounts.\n\n"
             f"🔗 `{link}`\n\n"
             f"📊 *Progress:*\n"
@@ -318,7 +318,7 @@ async def post_referral_reminder(bot: Bot, pin=False):
         f"🎯 *Help SmartGahr Reach 100 Members!*\n\n"
         f"👥 Current: *{count}* | Goal: *100*\n\n"
         f"🎯 *FREE PREMIUM ACCESS*\n"
-        f"2 friends ko invite karo → *{PREMIUM_DURATION_DAYS} din FREE premium* unlock! 🔓\n"
+        f"{PREMIUM_UNLOCK} friends ko invite karo → *{PREMIUM_DURATION_DAYS} din FREE premium* unlock! 🔓\n"
         f"Premium me milega:\n"
         f"• Secret deals jo sabko nahi milte\n"
         f"• Early access to loot offers\n"
@@ -487,3 +487,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+

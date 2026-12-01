@@ -63,7 +63,7 @@ def _md_escape(text):
 
 
 def _fetch_tracker_stats():
-    tracker = os.getenv("CLICK_TRACKER_URL", "").strip()
+    tracker = os.getenv("CLICK_TRACKER_URL", "").strip().rstrip("/") or "https://smartgahr.in"
     if not tracker:
         return None
     try:
@@ -387,3 +387,4 @@ if __name__ == "__main__":
         asyncio.run(check_goal())
     else:
         print("Usage: python reporting.py --daily | --goal")
+

@@ -10,7 +10,7 @@ load_dotenv()
 
 log = logging.getLogger(__name__)
 
-CLICK_TRACKER_URL = os.getenv("CLICK_TRACKER_URL", "")
+CLICK_TRACKER_URL = (os.getenv("CLICK_TRACKER_URL", "").strip().rstrip("/") or "https://smartgahr.in")
 
 _MD_CHARS = "\\_*[]()~`>#+-=|{}.!"
 
