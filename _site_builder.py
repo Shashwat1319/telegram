@@ -480,6 +480,19 @@ def head(title, desc, canonical, rel="", head_extra="", og_image=""):
   <link rel="stylesheet" href="{rel}style.css">
   <link rel="icon" type="image/svg+xml" href="{rel}favicon.svg">
   <link rel="apple-touch-icon" href="{rel}favicon.svg">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {{
+      await OneSignal.init({{
+        appId: "da1d71ce-9f2a-4012-8712-2fa622828ee8",
+        safari_web_id: "web.onesignal.auto.542681a0-163f-4163-99a6-540b36eadb1c",
+        notifyButton: {{
+          enable: true,
+        }},
+      }});
+    }});
+  </script>
   {head_extra}
 </head>"""
 
