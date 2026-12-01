@@ -1,0 +1,3 @@
+# Domain migration Dec 2026: old netlify.app -> smartgahr.in (force = !)
+https://smartgahr.netlify.app/*  https://smartgahr.in/:splat  301!
+https://www.smartgahr.netlify.app/*  https://smartgahr.in/:splat  301!
