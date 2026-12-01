@@ -48,9 +48,9 @@ img { max-width: 100%; display: block; }
   justify-content: space-between;
   height: 60px;
 }
-.logo { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.2px; }
+.logo { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.2px; display: inline-flex; align-items: center; }
 .logo span { color: var(--accent); }
-.logo img { width: 26px; height: 26px; vertical-align: -6px; margin-right: 7px; }
+.logo img { width: 26px; height: 26px; margin-right: 7px; flex-shrink: 0; }
 .nav { display: flex; gap: 20px; font-weight: 600; font-size: 0.95rem; }
 .nav a {
   opacity: 0.92;
