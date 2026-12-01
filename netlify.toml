@@ -63,13 +63,16 @@
   from = "https://www.smartgahr.netlify.app/*"
   to = "https://smartgahr.in/:splat"
   status = 301
+  force = true
 
 # --- Domain migration (Dec 2026): old netlify.app -> smartgahr.in ---
-# host-specific so it never loops on the new domain
+# host-specific so it never loops on the new domain; force = true because
+# the whole site exists as files (shadowing would otherwise serve them)
 [[redirects]]
   from = "https://smartgahr.netlify.app/*"
   to = "https://smartgahr.in/:splat"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/*"
