@@ -485,7 +485,7 @@ def head(title, desc, canonical, rel="", head_extra="", og_image=""):
 
 HEADER = """<header class="site-header">
   <div class="container">
-    <a href="{home}" class="logo">Smart<span>Gahr</span></a>
+    <a href="{home}" class="logo"><img src="{rel}logo-mark.svg" alt="" width="26" height="26">Smart<span>Gahr</span></a>
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu toggle">
     <label for="nav-toggle" class="nav-label" aria-hidden="true"></label>
     <nav class="nav">
@@ -508,6 +508,7 @@ FOOTER = """<footer class="site-footer">
         <a href="{deals}">Deals</a>
         <a href="{about}">About</a>
         <a href="{contact}">Contact</a>
+        <a href="{advertise}" rel="noopener">Advertise</a>
         <a href="{whatsapp}" rel="noopener">WhatsApp Channel</a>
         <a href="{privacy}">Privacy</a>
         <a href="{disclaimer}">Disclaimer</a>
@@ -519,6 +520,7 @@ FOOTER = """<footer class="site-footer">
 
 def build_header(rel):
     return HEADER.format(
+        rel=rel,
         home=rel + "index.html",
         deals=rel + "deals/index.html",
         diwali=rel + "deals/diwali-sales/",
@@ -535,10 +537,12 @@ def wa_share(page_url, lead=""):
 
 def build_footer(rel):
     return FOOTER.format(
+        rel=rel,
         home=rel + "index.html",
         deals=rel + "deals/index.html",
         about=rel + "about.html",
         contact=rel + "contact.html",
+        advertise=rel + "advertise.html",
         whatsapp=WHATSAPP_CHANNEL_URL,
         privacy=rel + "privacy.html",
         disclaimer=rel + "disclaimer.html",
@@ -668,6 +672,29 @@ def build_index(products):
   </section>
 
 {faq_block(HOME_FAQ, "Amazon deals ke baare mein sawaal")}
+
+  <section class="section" id="how-we-verify">
+    <div class="container">
+      <div class="channel-band">
+        <h2>✅ Hum deal kaise verify karte hain</h2>
+        <p>Har deal publish hone se pehle 4 check hote hain: <strong>live price</strong> Amazon ke product page se match honi chahiye · <strong>MRP cross-check</strong> — inflated MRP wale "90% off" jhoothe offers publish nahi hote · <strong>4★+ rating aur kam se kam 500+ ratings</strong> zaroori hai · <strong>expired deals roz hataye jate hain</strong> — jo deal khatam, wo site se gayab. Isi liye yahan jo dikhta hai, wahi sach hai.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="bots">
+    <div class="container">
+      <div class="channel-band">
+        <h2>🤖 Bots jo maine banaye hain</h2>
+        <p>SmartGahr ke peeche wahi banda hai jo bots banata hai — ye kuch live examples hain:</p>
+        <p>1. <strong>Telegram Deals Bot</strong> — <a href="https://t.me/smartgahrdeals_bot" rel="noopener">@smartgahrdeals_bot</a> (roz live deals, /deals command)<br>
+        2. <strong>Expense Tracker PWA</strong> — <a href="https://shashwatexpensetracker.netlify.app" rel="noopener">shashwatexpensetracker.netlify.app</a> (AI se kharcha log, apne accounts)<br>
+        3. <strong>SmartGahr itself</strong> — daily price verification + auto-updating deal engine</p>
+        <p><strong>Apne business ke liye bot chahiye?</strong> Contact karo — 1 din me live.</p>
+        <a class="btn btn-deal" href="contact.html">Contact →</a>
+      </div>
+    </div>
+  </section>
 </main>
 {build_footer('')}
 </body>
