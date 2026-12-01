@@ -1539,6 +1539,7 @@ def build_sitemap(extra_urls=(), products=(), product_pages=()):
         *[(u, "0.7") for u, _ in product_pages],
         ("/about.html", "0.3"),
         ("/contact.html", "0.3"),
+        ("/advertise.html", "0.3"),
         ("/privacy.html", "0.2"),
         ("/disclaimer.html", "0.2"),
     ]
