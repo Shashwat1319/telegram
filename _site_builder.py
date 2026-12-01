@@ -549,12 +549,12 @@ JSONLD_HOME = """<script type="application/ld+json">
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "SmartGahr",
-    "url": "https://smartgahr.netlify.app/",
+    "url": "https://smartgahr.in/",
     "description": "Hand-checked Amazon India deals with real price drops and 4★+ ratings \u2014 every under \u20b9999 pick is 40%+ off. Prices verified daily.",
     "publisher": {
       "@type": "Organization",
       "name": "SmartGahr",
-      "url": "https://smartgahr.netlify.app/",
+      "url": "https://smartgahr.in/",
       "sameAs": ["https://t.me/smartgahr", "https://whatsapp.com/channel/0029VbA209B17EmmO7QhYe0w"]
     }
   }
@@ -1280,7 +1280,7 @@ def make_og_image(name, price, mrp, disc, rating, rc, img_rel, slug):
             y += 50
 
         # footer
-        d.text((x0, 556), "smartgahr.netlify.app", font=f_foot, fill="#64748b")
+        d.text((x0, 556), "smartgahr.in", font=f_foot, fill="#64748b")
         d.ellipse([x0 - 22, 563, x0 - 8, 577], fill="#f59e0b")
 
         out.parent.mkdir(parents=True, exist_ok=True)
