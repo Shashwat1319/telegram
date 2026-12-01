@@ -49,7 +49,7 @@ COUNTER_FILE = "post_count.txt"
 PRIME_WINDOWS = content_cfg.get("prime_windows_ist", [[11, 14], [19, 22]])
 MAX_POSTS_PER_DAY = content_cfg.get("max_posts_per_day", 8)
 CHANNEL_SRC = "channel"
-SITE_URL = os.getenv("CLICK_TRACKER_URL", "https://smartgahr.netlify.app").strip().rstrip("/") or "https://smartgahr.netlify.app"
+SITE_URL = os.getenv("CLICK_TRACKER_URL", "https://smartgahr.in").strip().rstrip("/") or "https://smartgahr.in"
 
 
 def _channels():

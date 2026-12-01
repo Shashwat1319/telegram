@@ -40,7 +40,7 @@ CHANNEL_ID = os.getenv("CHANNEL_ID", "@smartgahr")
 TELEGRAM_SESSION_1 = os.getenv("TELEGRAM_SESSION_1", "")
 API_ID = os.getenv("API_ID", "")
 API_HASH = os.getenv("API_HASH", "")
-CLICK_TRACKER_URL = os.getenv("CLICK_TRACKER_URL", "https://smartgahr.netlify.app")
+CLICK_TRACKER_URL = os.getenv("CLICK_TRACKER_URL", "https://smartgahr.in")
 ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "")
 MASTER_PLAN = "MASTER_PLAN.md"  # never commit this
 

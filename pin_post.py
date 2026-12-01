@@ -70,8 +70,8 @@ INK = (26, 26, 26)
 CARD = (255, 255, 255)
 GREY = (110, 110, 110)
 
-SITE = "https://smartgahr.netlify.app/deals/"
-ORIGIN = "https://smartgahr.netlify.app/"
+SITE = "https://smartgahr.in/deals/"
+ORIGIN = "https://smartgahr.in/"
 API = "https://api.pinterest.com/v5"
 
 # affiliate link -> product page path (deep links convert far better than the
@@ -259,7 +259,7 @@ def card_v1(p):
     # CTA footer
     d.rounded_rectangle([48, 1230, W - 48, 1420], radius=32, fill=WHITE)
     d.text((92, 1272), "Grab this deal →", font=f_cta, fill=BG_TOP)
-    d.text((92, 1338), "smartgahr.netlify.app — new deals daily", font=f_fix,
+    d.text((92, 1338), "smartgahr.in — new deals daily", font=f_fix,
            fill=GREY)
     return img
 
@@ -414,7 +414,7 @@ def card(p):
     cw = d.textlength(ct2, font=f_cta)
     d.text(((W - cw) / 2, 1284), ct2, font=f_cta, fill=INK)
     f_dom = F("regular", 34)
-    dt = "smartgahr.netlify.app · new deals daily"
+    dt = "smartgahr.in · new deals daily"
     dw = d.textlength(dt, font=f_dom)
     d.text(((W - dw) / 2, 1416), dt, font=f_dom, fill=(160, 160, 160))
     return img
@@ -549,7 +549,7 @@ def upload(items, limit=None, key_suffix=""):
                 f"MRP {p.get('mrp','')} → {p.get('price','')} "
                 f"({p.get('discount_percent','')} off, ⭐{p.get('rating','')}/5). "
                 f"{budget}. More daily deals: "
-                f"smartgahr.netlify.app")[:480]
+                f"smartgahr.in")[:480]
 
         # Pinterest API needs a public image URL — use image_url upload
         # via multipart: source_type=image_base64 alternative; simplest is

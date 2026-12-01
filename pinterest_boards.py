@@ -28,7 +28,7 @@ BOARDS = [
         "description": "Verified Amazon India deals under Rs.999 with 40%+ off. "
                        "Daily loot deals on electronics, home, kitchen and more. "
                        "New deals every day — smart shopping, real discounts. "
-                       "smartgahr.netlify.app",
+                       "smartgahr.in",
     },
     {
         "name": "Kitchen Finds India — Home & Kitchen Essentials",

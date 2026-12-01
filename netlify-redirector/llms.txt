@@ -4,13 +4,13 @@
 
 ## Sections
 
-- [All Deals](https://smartgahr.netlify.app/deals/): full list of live deals with price, MRP, discount and rating
-- [Diwali Sales](https://smartgahr.netlify.app/deals/diwali-sales/): festive-season deals and gifting picks
-- [Electronics](https://smartgahr.netlify.app/deals/electronics/): earbuds, smartwatches, speakers, power banks, routers, TVs
-- [Home & Kitchen](https://smartgahr.netlify.app/deals/home-kitchen/): cookware, appliances, storage, kitchen tools
-- [Home Improvement](https://smartgahr.netlify.app/deals/home-improvement/): lighting, fans, smart plugs, electricals, cleaning
-- [Beauty & Personal Care](https://smartgahr.netlify.app/deals/beauty-and-personal-care/): hair care, skin care, grooming
-- [Fashion](https://smartgahr.netlify.app/deals/fashion/): ethnic wear, footwear, accessories
+- [All Deals](https://smartgahr.in/deals/): full list of live deals with price, MRP, discount and rating
+- [Diwali Sales](https://smartgahr.in/deals/diwali-sales/): festive-season deals and gifting picks
+- [Electronics](https://smartgahr.in/deals/electronics/): earbuds, smartwatches, speakers, power banks, routers, TVs
+- [Home & Kitchen](https://smartgahr.in/deals/home-kitchen/): cookware, appliances, storage, kitchen tools
+- [Home Improvement](https://smartgahr.in/deals/home-improvement/): lighting, fans, smart plugs, electricals, cleaning
+- [Beauty & Personal Care](https://smartgahr.in/deals/beauty-and-personal-care/): hair care, skin care, grooming
+- [Fashion](https://smartgahr.in/deals/fashion/): ethnic wear, footwear, accessories
 
 ## Trust signals
 
@@ -20,11 +20,11 @@
 
 ## About
 
-- [About](https://smartgahr.netlify.app/about.html): who runs SmartGahr and how deals are selected
-- [Contact](https://smartgahr.netlify.app/contact.html): contact form
-- [Privacy](https://smartgahr.netlify.app/privacy.html), [Disclaimer](https://smartgahr.netlify.app/disclaimer.html): legal pages
+- [About](https://smartgahr.in/about.html): who runs SmartGahr and how deals are selected
+- [Contact](https://smartgahr.in/contact.html): contact form
+- [Privacy](https://smartgahr.in/privacy.html), [Disclaimer](https://smartgahr.in/disclaimer.html): legal pages
 
 ## Optional
 
-- [Sitemap](https://smartgahr.netlify.app/sitemap.xml): 71 URLs — 6 category pages plus individual product pages
-- [Affiliate disclosure](https://smartgahr.netlify.app/disclaimer.html): SmartGahr earns Amazon Associates commission on qualifying purchases; price for the buyer is unchanged
+- [Sitemap](https://smartgahr.in/sitemap.xml): 71 URLs — 6 category pages plus individual product pages
+- [Affiliate disclosure](https://smartgahr.in/disclaimer.html): SmartGahr earns Amazon Associates commission on qualifying purchases; price for the buyer is unchanged

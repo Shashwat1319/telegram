@@ -6,7 +6,7 @@ Usage:
   py indexnow_ping.py --changed URL # ping specific changed URL(s), repeatable
 
 Key file must be at site root: netlify-redirector/<key>.txt (served at
-https://smartgahr.netlify.app/<key>.txt — verified by IndexNow).
+https://smartgahr.in/<key>.txt — verified by IndexNow).
 """
 import json
 import re
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SITE_DIR = ROOT / "netlify-redirector"
-BASE_URL = "https://smartgahr.netlify.app"
+BASE_URL = "https://smartgahr.in"
 API = "https://api.indexnow.org/indexnow"
 
 
@@ -37,7 +37,7 @@ def sitemap_urls() -> list:
 
 def ping(urls: list, key: str) -> None:
     payload = {
-        "host": "smartgahr.netlify.app",
+        "host": "smartgahr.in",
         "key": key,
         "keyLocation": f"{BASE_URL}/{key}.txt",
         "urlList": urls,

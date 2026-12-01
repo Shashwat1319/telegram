@@ -241,7 +241,7 @@ _FORMATTERS = {
     "amazon_verified": _body_amazon_verified,
 }
 
-SITE_BASE = "https://smartgahr.netlify.app"
+SITE_BASE = "https://smartgahr.in"
 IMAGES_FILE = "product_images.json"
 
 

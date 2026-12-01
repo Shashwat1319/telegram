@@ -59,6 +59,6 @@ jobs:
             | paste -sd, -)
           curl -s -X POST "https://api.indexnow.org/indexnow" \
             -H "Content-Type: application/json" \
-            -d "{\"host\":\"smartgahr.netlify.app\",\"key\":\"$KEY\",\"keyLocation\":\"https://smartgahr.netlify.app/$KEY.txt\",\"urlList\":[$URLS]}" || true
+            -d "{\"host\":\"smartgahr.in\",\"key\":\"$KEY\",\"keyLocation\":\"https://smartgahr.in/$KEY.txt\",\"urlList\":[$URLS]}" || true
           echo "IndexNow submission sent"
 
