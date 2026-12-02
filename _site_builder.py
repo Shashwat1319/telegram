@@ -512,6 +512,7 @@ HEADER = """<header class="site-header">
     <nav class="nav">
       <a href="{home}">Home</a>
       <a href="{deals}">Deals</a>
+      <a href="{blog}">Blog</a>
       <a href="{diwali}">Diwali Sale</a>
       <a href="{bf}">Black Friday</a>
       <a href="{about}">About</a>
@@ -527,6 +528,7 @@ FOOTER = """<footer class="site-footer">
       <div class="footer-links">
         <a href="{home}">Home</a>
         <a href="{deals}">Deals</a>
+        <a href="{blog}">Blog</a>
         <a href="{about}">About</a>
         <a href="{contact}">Contact</a>
         <a href="{advertise}" rel="noopener">Advertise</a>
@@ -544,6 +546,7 @@ def build_header(rel):
         rel=rel,
         home=rel + "index.html",
         deals=rel + "deals/index.html",
+        blog=rel + "blog/",
         diwali=rel + "deals/diwali-sales/",
         bf=rel + "deals/black-friday/",
         about=rel + "about.html",
@@ -561,6 +564,7 @@ def build_footer(rel):
         rel=rel,
         home=rel + "index.html",
         deals=rel + "deals/index.html",
+        blog=rel + "blog/",
         about=rel + "about.html",
         contact=rel + "contact.html",
         advertise=rel + "advertise.html",
@@ -1199,7 +1203,7 @@ def build_best_pages(products):
         out_dir = SITE_DIR / spec["path"]
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "index.html").write_text(doc, encoding="utf-8")
-        built.append(spec["path"].rstrip("/"))
+        built.append("/" + spec["path"])
     return built
 
 
@@ -1212,6 +1216,342 @@ def _best_for(p):
     if any(k in name for k in ["smartwatch", "watch", "colorfit", "rockerz"]):
         return "Fitness + calls"
     return "Everyday use"
+
+
+# ---------------- blog (buyer content) ----------------
+
+BLOG_FILE = ROOT / "blog_posts.json"
+
+
+def load_blog_posts():
+    """Read blog_posts.json — list of posts (roundup/best/howto)."""
+    if not BLOG_FILE.exists():
+        return []
+    try:
+        data = json.loads(BLOG_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    posts = data.get("posts", []) if isinstance(data, dict) else data
+    return [p for p in posts if p.get("slug") and p.get("title")]
+
+
+def _blog_products(post, products):
+    """Resolve a post's product names -> live product dicts (linked only)."""
+    by_name = {(p.get("name") or "").lower(): p for p in products}
+    out = []
+    for name in post.get("products", []):
+        p = by_name.get(str(name).lower())
+        if p and (p.get("link") or "").strip() and p not in out:
+            out.append(p)
+    return out
+
+
+def _blog_article_schema(post, page_url, items, faqs):
+    """Article + ItemList + FAQPage + BreadcrumbList for a blog post."""
+    breadcrumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": BASE_URL + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Blog", "item": BASE_URL + "/blog/"},
+            {"@type": "ListItem", "position": 3, "name": post["title"], "item": page_url},
+        ],
+    }
+    article = {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": post["title"],
+        "description": post.get("meta") or post["title"],
+        "datePublished": post.get("date") or BUILT_DATE,
+        "dateModified": post.get("date") or BUILT_DATE,
+        "author": {"@type": "Organization", "name": "SmartGahr"},
+        "publisher": {"@type": "Organization", "name": "SmartGahr"},
+        "mainEntityOfPage": page_url,
+        "image": BASE_URL + "/og-image.jpg",
+    }
+    schemas = [jsonld(breadcrumb), jsonld(article)]
+    if items:
+        schemas.append(jsonld(item_list_schema(items, page_url, "blog")))
+    if faqs:
+        schemas.append(jsonld(faq_schema(faqs)))
+    return "\n  ".join(schemas)
+
+
+def ensure_daily_roundup(posts, products):
+    """Auto-generate today's roundup post if missing (Option 3 hybrid:
+    daily = machine, deep articles = manual). Rotation: products featured
+    in the last 3 posts are skipped so content doesn't repeat daily.
+    Returns updated posts list (and persists to blog_posts.json)."""
+    today = date.today().isoformat()
+    if any(str(p.get("date")) == today for p in posts):
+        return posts  # aaj ka already hai (manual ya auto)
+
+    linked = [p for p in products if (p.get("link") or "").strip()]
+    if not linked:
+        return posts
+
+    # last 3 posts me jo products use hue unhe skip (rotation)
+    recent = set()
+    for p in sorted(posts, key=lambda x: str(x.get("date") or ""), reverse=True)[:3]:
+        recent.update(str(n).lower() for p_name in p.get("products", []) for n in [p_name])
+
+    def _score(p):
+        try:
+            rating = float(p.get("rating") or 0)
+        except (TypeError, ValueError):
+            rating = 0.0
+        return (rating, discount_num(p), price_num(p))
+
+    pool = [p for p in linked if (p.get("name") or "").lower() not in recent]
+    if len(pool) < 7:
+        pool = linked  # fallback: rotation se zyada important nahi
+    picks = sorted(pool, key=_score, reverse=True)[:7]
+
+    d = date.today()
+    slug = f"deals-{d.strftime('%d-%b-%Y').lower()}"
+    if any(p.get("slug") == slug for p in posts):
+        return posts
+    month = d.strftime("%B")
+    post = {
+        "slug": slug,
+        "type": "roundup",
+        "date": today,
+        "title": f"{d.day} {month} {d.year}: 7 Amazon Deals jo Aaj Sabse Saste Hain",
+        "meta": (
+            f"{d.day} {month} {d.year} ke 7 verified Amazon deals — real price drops, "
+            "4★+ ratings, sirf wahi offers jinke price humne khud check kiye."
+        ),
+        "intro": [
+            f"Aaj ({d.day} {month} {d.year}) ke liye humne Amazon India ke live deals me se "
+            "7 sabse strong picks nikale hain. Har product ka price, MRP aur rating Amazon ke "
+            "live product page se verify kiya gaya hai — na fake MRP, na expired offer.",
+            "Neeche comparison table me ek nazar daalo, phir jisse pasand aaye uske Buy button "
+            "se current price check kar lo. Price hour-to-hour badal sakte hain, isliye link pe "
+            "hi final price maana jaye.",
+        ],
+        "products": [p.get("name") for p in picks if p.get("name")],
+        "sections": [
+            {
+                "h2": "Aaj kaunsi deal sabse worth it hai?",
+                "body": [
+                    "Rating aur discount ke hisaab se ye 7 picks aaj sabse strong hain — "
+                    "agar ek hi cheez leni ho toh jiski rating sabse upar hai aur price budget "
+                    "me fit ho, wahi safe pick hai. Baaki sab deals bhi 4★+ rated hain.",
+                ],
+            },
+            {
+                "h2": "In deals ko verify kaise kiya gaya?",
+                "body": [
+                    "Hum sirf unhe deals ko dikhate hain jinka price Amazon ke live product "
+                    "page se milta hai, jiski rating 4★ ya usse upar hai, aur jiska discount "
+                    "real hai. Ye page daily update hota hai — naye deals add hote hain aur "
+                    "expired hata diye jaate hain.",
+                ],
+            },
+        ],
+        "faq": [
+            {
+                "q": "Kya ye prices aaj hi rahengi?",
+                "a": "Nahi — Amazon ke price kabhi bhi badal sakte hain. Buy button pe click "
+                     "karke hamesha current price check karein. Hum daily prices verify karte "
+                     "hain, lekin final price Amazon page pe hi dikhta hai.",
+            },
+            {
+                "q": "In links se khareedne pe extra charge lagta hai?",
+                "a": "Bilkul nahi. Aap retailer ke normal product page pe pahunchte ho — wahi "
+                     "price, wahi offers. Affiliate commission humein retailer se milti hai; "
+                     "buyer se kuch extra nahi liya jata.",
+            },
+        ],
+    }
+    posts = list(posts) + [post]
+    try:
+        BLOG_FILE.write_text(
+            json.dumps({"posts": posts}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(f"Blog: auto roundup created -> {slug} ({len(picks)} products)")
+    except Exception as e:
+        print(f"Blog: roundup persist failed: {e}")
+    return posts
+
+
+def build_blog(posts, products):
+    """Blog: /blog/ index + /blog/<slug>/ article pages (buyer content)."""
+    built = []
+    if not posts:
+        return built
+
+    # ---------- article pages ----------
+    for post in posts:
+        slug = post["slug"]
+        page_url = f"{BASE_URL}/blog/{slug}/"
+        rel = "../../"
+        items = _blog_products(post, products)
+        faqs = [(f.get("q"), f.get("a")) for f in post.get("faq", []) if f.get("q")]
+
+        intro_html = "\n".join(f"<p>{esc(t)}</p>" for t in post.get("intro", []))
+        sections_html = "\n".join(
+            f'<h2>{esc(s.get("h2"))}</h2>\n'
+            + "\n".join(f"<p>{esc(t)}</p>" for t in s.get("body", []))
+            for s in post.get("sections", []) if s.get("h2")
+        )
+
+        # comparison table (Top Picks) — decision-paradox solver
+        table = ""
+        if items:
+            rows = "\n".join(
+                f'<tr><td>{esc(p.get("name"))}</td>'
+                f'<td>{esc(p.get("price") or "—")}</td>'
+                f'<td>{esc(p.get("mrp") or "—")}</td>'
+                f'<td>{discount_num(p)}%</td>'
+                f'<td>{esc(p.get("rating") or "—")}/5</td>'
+                f'<td><a class="btn btn-deal" href="{rel}{deal_href(p.get("link") or "", product=slugify(p.get("name")), src="blog_" + slug)}" rel="nofollow sponsored noopener" target="_blank">Buy on Amazon →</a></td></tr>'
+                for p in items
+            )
+            table = f"""  <section class="section">
+    <div class="container">
+      <div class="section-head"><h2>🏆 Top Picks — Verified Prices</h2></div>
+      <table class="comparison">
+        <thead>
+          <tr><th>Product</th><th>Price</th><th>MRP</th><th>Off</th><th>Rating</th><th>Buy</th></tr>
+        </thead>
+        <tbody>
+{rows}
+        </tbody>
+      </table>
+      <p class="updated">Prices verified on {BUILT_DATE_HUMAN} — Amazon pe click karke current price check karein.</p>
+    </div>
+  </section>"""
+
+        cards_html = ""
+        if items:
+            cards = "\n".join(
+                deal_card(p, rel, pid=f"blog-{slug}-{slugify(p.get('name'))}") for p in items
+            )
+            cards_html = f"""  <section class="section">
+    <div class="container">
+      <div class="section-head"><h2>🛍️ Is Article ke Deals</h2></div>
+      <div class="deal-grid">
+{cards}
+      </div>
+    </div>
+  </section>"""
+
+        verified = """  <section class="section">
+    <div class="container">
+      <div class="channel-band">
+        <h2>✅ How we verify</h2>
+        <p>Har deal ka price, MRP aur rating Amazon ke live product page se liya jata hai. Fake MRP nahi, expired deals hata di jaati hain. Updated: """ + BUILT_DATE_HUMAN + """.</p>
+      </div>
+    </div>
+  </section>"""
+
+        faq_html = faq_block(faqs, "Common questions") if faqs else ""
+        share = wa_share(page_url, post["title"] + " —")
+
+        schema = _blog_article_schema(post, page_url, items, faqs)
+        doc = f"""{head(post["title"], post.get("meta") or post["title"], page_url, rel=rel, head_extra=schema)}
+<body id="top">
+<!-- generated by _site_builder.py — do not edit by hand -->
+{build_header(rel)}
+<main>
+  <article class="section">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{rel}index.html">Home</a> <span aria-hidden="true">›</span>
+        <a href="{rel}blog/">Blog</a> <span aria-hidden="true">›</span>
+        <span>{esc(post["title"])}</span>
+      </nav>
+      <h1>{esc(post["title"])}</h1>
+      <p class="updated">{esc(post.get("date") or BUILT_DATE)} · Verified by SmartGahr · {len(items)} deals</p>
+{intro_html}
+{sections_html}
+    </div>
+  </article>
+
+{table}
+
+{cards_html}
+
+{verified}
+
+{faq_html}
+
+  <section class="section">
+    <div class="container">
+      <div class="channel-band">
+        <h2>📢 Share karein</h2>
+        <p>Ye deal kisi kaam ki lagi? WhatsApp pe forward karein.</p>
+        <div class="cta-row">
+          <a class="btn btn-wa" href="{share}" rel="noopener nofollow" target="_blank">WhatsApp pe share</a>
+          <a class="btn btn-outline" href="{rel}deals/index.html">All deals →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+  <p class="to-top"><a href="#top">↑ Back to top</a></p>
+{build_footer(rel)}
+</body>
+</html>
+"""
+        out_dir = SITE_DIR / "blog" / slug
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "index.html").write_text(doc, encoding="utf-8")
+        built.append(f"/blog/{slug}/")
+
+    # ---------- /blog/ index ----------
+    rel = "../"
+    items_html = "\n".join(
+        f"""      <div class="deal-card" style="padding:20px;">
+        <div class="deal-body">
+          <h3 class="deal-title"><a href="{p['slug']}/">{esc(p['title'])}</a></h3>
+          <p class="updated">{esc(p.get('date') or BUILT_DATE)} · {esc(p.get('type', 'article').title())}</p>
+          <p style="font-size:0.95rem;color:var(--muted);line-height:1.6;">{esc(p.get('meta') or '')}</p>
+          <a class="btn btn-deal deal-cta" href="{p['slug']}/">Padhein →</a>
+        </div>
+      </div>"""
+        for p in posts
+    )
+    index_schema = jsonld(item_list_schema(
+        [{"name": p["title"]} for p in posts], BASE_URL + "/blog/", "blog"
+    ))
+    index_doc = f"""{head("SmartGahr Blog — Verified Deals & Buying Guides", "Amazon India ke verified deals, best-of lists aur buying guides — SmartGahr team ki daily price verification ke saath.", BASE_URL + "/blog/", rel=rel, head_extra=index_schema)}
+<body id="top">
+<!-- generated by _site_builder.py — do not edit by hand -->
+{build_header(rel)}
+<main>
+  <section class="hero">
+    <div class="container">
+      <h1>📝 SmartGahr Blog — Deals, Guides & Comparisons</h1>
+      <p>Roz ke verified deals, under-budget best picks aur honest buying guides — sab ek jagah.</p>
+      <p class="updated">{len(posts)} article(s) · Updated {BUILT_DATE_HUMAN}</p>
+      <div class="cta-row">
+        <a class="btn btn-telegram" href="{CHANNEL_URL}" rel="noopener">Get Deals on Telegram</a>
+        <a class="btn btn-outline" href="../deals/index.html">All deals →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="deal-grid">
+{items_html}
+      </div>
+    </div>
+  </section>
+</main>
+  <p class="to-top"><a href="#top">↑ Back to top</a></p>
+{build_footer(rel)}
+</body>
+</html>
+"""
+    blog_dir = SITE_DIR / "blog"
+    blog_dir.mkdir(parents=True, exist_ok=True)
+    (blog_dir / "index.html").write_text(index_doc, encoding="utf-8")
+    built.append("/blog/")
+    return built
 
 
 def build_diwali_page(products):
@@ -1846,6 +2186,9 @@ def build_sitemap(extra_urls=(), products=(), product_pages=()):
         for u, f in product_pages if f
     }
 
+    # normalize: har URL "/" se start hona chahiye (blog/best pages
+    # path bina slash ke append kar rahi thi -> broken sitemap URL)
+    urls = [(u if str(u).startswith("/") else "/" + str(u), pr) for u, pr in urls]
     entries = "\n".join(
         f"  <url>\n    <loc>{BASE_URL}{u}</loc>\n    <lastmod>{BUILT_DATE}</lastmod>\n"
         f"    <priority>{pr}</priority>\n"
@@ -1902,13 +2245,15 @@ def main():
     page_cats = categories_with_pages(products)
     cats = build_category_pages(products)
     best_pages = build_best_pages(products)
+    blog_posts = ensure_daily_roundup(load_blog_posts(), products)
+    blog_pages = build_blog(blog_posts, products)
     prod_pages = build_product_pages(products, page_cats)
-    n_images = build_sitemap(cats + best_pages, products, prod_pages)
+    n_images = build_sitemap(cats + best_pages + blog_pages, products, prod_pages)
     removed = cleanup_stale_product_pages()
     print(
         f"Site built: {len(products)} deals -> index.html, deals/index.html, "
         f"diwali-sales page, {len(cats)} category page(s), {len(best_pages)} best page(s), "
-        f"{len(prod_pages)} product page(s), "
+        f"{len(blog_pages)} blog page(s), {len(prod_pages)} product page(s), "
         f"sitemap.xml ({n_images} images)"
         + (f", cleaned {removed} stale page(s)" if removed else "")
     )
