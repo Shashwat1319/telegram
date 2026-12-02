@@ -7,7 +7,7 @@
   "errors": [
     "get_boards returned no boards \u2014 token invalid/expired or missing scopes"
   ],
-  "finished_at": "2026-12-02T03:16:50Z",
+  "finished_at": "2026-12-02T11:03:41Z",
   "limit": 5,
   "pinned_total": 132
 }
