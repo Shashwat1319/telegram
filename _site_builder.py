@@ -221,8 +221,16 @@ def load_images():
             out[link] = file_rel
     return out
 
-def deal_href(link):
-    return "go?url=" + quote(link, safe="")
+def deal_href(link, product=None, src=None):
+    base = "go?url=" + quote(link, safe="")
+    params = []
+    if product:
+        params.append("product=" + quote(str(product), safe=""))
+    if src:
+        params.append("src=" + src)
+    if params:
+        base += "&" + "&".join(params)
+    return base
 
 
 def slugify(text):
@@ -353,7 +361,7 @@ def deal_card(p, rel, pid=""):
     disc = discount_num(p)
     badge = f'<span class="badge">{disc}% OFF</span>' if disc else ""
     rating_html = f'<span class="deal-rating">⭐ {esc(rating)}/5</span>' if rating else ""
-    href = rel + deal_href(p.get("link") or "")
+    href = rel + deal_href(p.get("link") or "", product=slugify(p.get("name")), src="site")
     id_attr = f' id="{esc(pid)}"' if pid else ""
     px = int(price_num(p) or 0)
     name = esc(p.get("name"))
@@ -626,6 +634,15 @@ def build_index(products):
     cards = "\n".join(
         deal_card(p, "", pid=f"home-{slugify(p.get('name'))}") for p in top
     )
+    best_items = []
+    for spec in BEST_PAGES:
+        matched = _best_match(products, spec)[:2]
+        for p in matched:
+            best_items.append((spec, p))
+    best_chips = "\n".join(
+        f'<a class="chip" href="../best/{spec["slug"]}/">{CATEGORY_ICONS.get(spec.get("category","Electronics"), chr(128722))} {spec["h1"].split("Under")[0].strip()}</a>'
+        for spec, _ in best_items[:4]
+    )
     schema = "\n  ".join(
         [
             JSONLD_HOME,
@@ -657,6 +674,18 @@ def build_index(products):
         <h2>🖤 Black Friday Sale 2026 — 27 Nov | Flipkart, Myntra & AJIO</h2>
         <p>November ki sabse badi sale ke verified links ek jagah — electronics se winter fashion tak.</p>
         <a class="btn btn-deal" href="deals/black-friday/">Check Black Friday Sale →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="channel-band">
+        <h2>🏆 Best Picks Under Budget</h2>
+        <p>Buyer-intent comparison pages — sabse acche under-budget picks, rating aur discount ke hisaab se.</p>
+        <div class="chips">
+{best_chips}
+        </div>
       </div>
     </div>
   </section>
@@ -722,6 +751,10 @@ def build_deals_page(products):
     page_cats = categories_with_pages(products)
     sections = []
     jump_chips = []
+    best_chips_deals = "\n".join(
+        f'<a class="chip" href="best/{spec["slug"]}/">{CATEGORY_ICONS.get(spec.get("category","Electronics"), chr(128722))} {spec["h1"].split("Under")[0].strip()}</a>'
+        for spec in BEST_PAGES
+    )
     for cat in sorted(by_cat, key=lambda c: (-len(by_cat[c]), c)):
         slug = category_meta(cat)["slug"]
         items = sorted(by_cat[cat], key=discount_num, reverse=True)
@@ -762,6 +795,9 @@ def build_deals_page(products):
       </div>
       <div class="chips hero-chips">
         {"".join(jump_chips)}
+      </div>
+      <div class="chips hero-chips" style="margin-top:8px;">
+        {best_chips_deals}
       </div>
       <p class="filter-note" aria-live="polite"></p>
     </div>
@@ -978,6 +1014,204 @@ DIWALI_FAQ = [
         "Yeh page Diwali ke Flipkart, Myntra aur AJIO sales ke liye hai, taaki festive shopping sabse saste ho.",
     ),
 ]
+
+
+# ---------------- best-X buyer-intent pages ----------------
+
+BEST_PAGES = [
+    {
+        "slug": "earbuds-under-2000",
+        "path": "best/earbuds-under-2000/",
+        "h1": "Best TWS Earbuds & Neckbands Under ₹2,000 in India",
+        "title": "Best TWS Earbuds & Neckbands Under ₹2,000 in India (2026) — SmartGahr",
+        "desc": "Best wireless earbuds and neckbands under ₹2,000 in India — 4★+ rated, real discounts, verified Amazon links. Best budget audio picks.",
+        "max_price": 2000,
+        "keywords": ["earbud", "tws", "neckband", "headphone", "airpods", "wireless", "boAt", "noise", "realme buds", "jbl go"],
+        "categories": ["Electronics"],
+        "faq": [
+            ("TWS vs neckband — kaunsa leyein?",
+             "TWS (true wireless) chhote aur portable hote hain — gym, travel aur calling ke liye behtar. Neckband mein battery lambi hoti hai aur girne ka darr nahi hota. Budget under ₹2,000 mein dono acche milte hain."),
+            ("Kya ye in-ear safe hain?",
+             "Haan, lekin volume 60% se upar na rakhein aur lambi listening ke baad break lein. Sabse zaroori: verified seller se khareedein taaki nakli product na mile."),
+        ],
+    },
+    {
+        "slug": "kitchen-appliances-under-3000",
+        "path": "best/kitchen-appliances-under-3000/",
+        "h1": "Best Kitchen Appliances & Cookware Under ₹3,000 in India",
+        "title": "Best Kitchen Appliances & Cookware Under ₹3,000 in India — SmartGahr",
+        "desc": "Best kitchen appliances and cookware under ₹3,000 in India — mixer grinders, induction cooktops, pressure cookers, electric kettles, 4★+ rated and verified.",
+        "max_price": 3000,
+        "keywords": ["mixer", "grinder", "induction", "cooktop", "pressure cooker", "kettle", "electric kettle", "prestige", "pigeon", "butterfly", "hawkins", "utensil", "cookware", "pan", "tawa"],
+        "categories": ["Home & Kitchen", "Home Improvement"],
+        "faq": [
+            ("Induction vs gas — kya fayda hai?",
+             "Induction cooktop tezz aur surakshit hota hai — flame nahi hoti, auto shut-off hai, aur bartan jalna band hota hai. Chhote kitchen aur PG ke liye ideal."),
+            ("Kya under ₹3,000 mein accha mixer grinder milega?",
+             "Haan — Pigeon, Prestige aur Butterfly ke 500-750W mixer grinder under ₹3,000 mein verified milte hain. Chhote parivar ke liye 3-jar kaafi hai."),
+        ],
+    },
+    {
+        "slug": "smartwatches-under-3000",
+        "path": "best/smartwatches-under-3000/",
+        "h1": "Best Budget Smartwatches Under ₹3,000 in India",
+        "title": "Best Budget Smartwatches Under ₹3,000 in India — SmartGahr",
+        "desc": "Best budget smartwatches under ₹3,000 in India — Noise, boAt, realme, Noise ColorFit, calling, heart rate, SpO2 — 4★+ rated and verified Amazon links.",
+        "max_price": 3000,
+        "keywords": ["smartwatch", "watch", "noise", "boat", "realme", "colorfit", "rockerz", "tws", "calling", "spo2", "heart rate", "fitness"],
+        "categories": ["Electronics"],
+        "faq": [
+            ("Under ₹3,000 mein kaunsi features milti hain?",
+             "Calling, heart rate, SpO2, 7+ sports modes, IP68 water resistance aur 5-10 din ki battery. Noise ColorFit, boAt aur realme ke budget models best hain."),
+            ("Kya budget smartwatch accurate hota hai?",
+             "Heart rate aur SpO2 reference de sakte hain lekin medical-grade nahi hain. Fitness tracking aur notifications ke liye ye behtar hain."),
+        ],
+    },
+    {
+        "slug": "home-gadgets-under-1000",
+        "path": "best/home-gadgets-under-1000/",
+        "h1": "Best Home & Tech Gadgets Under ₹1,000 in India",
+        "title": "Best Home & Tech Gadgets Under ₹1,000 in India — SmartGahr",
+        "desc": "Best home and tech gadgets under ₹1,000 in India — LED bulbs, extension boards, cables, smart plugs, kitchen tools — 4★+ rated, real discounts, verified.",
+        "max_price": 1000,
+        "keywords": ["led bulb", "extension board", "cable", "smart plug", "power bank", "toran", "mosquito", "repellent", "night lamp", "mosquito net", "water bottle", "storage", "organiser"],
+        "categories": ["Home Improvement", "Home & Kitchen", "Beauty & Personal Care"],
+        "faq": [
+            ("Kya under ₹1,000 ke gadgets tikau hote hain?",
+             "Haan — Philips, Wipro, Goldmedal aur Portronics jaise brands ke under-₹1,000 gadgets verified aur 4★+ rated hote hain. Warranty bhi milti hai."),
+            ("Sabse bechne wale under-₹1,000 items kaunse hain?",
+             "LED bulbs, extension boards, Type-C cables, aur mosquito repellents — ye roz ke useful aur sabse saste picks hain."),
+        ],
+    },
+]
+
+
+def _best_match(products, spec):
+    """Filter live linked products matching a best-page spec."""
+    cats = set(spec.get("categories", []))
+    kws = [k.lower() for k in spec.get("keywords", [])]
+    max_price = spec.get("max_price")
+    out = []
+    for p in products:
+        link = (p.get("link") or "").strip()
+        if not link:
+            continue
+        price = price_num(p)
+        if max_price and price and price > max_price:
+            continue
+        text = f"{p.get('name','')} {p.get('category','')}".lower()
+        if cats and (p.get("category") or "") not in cats:
+            continue
+        if kws and not any(k in text for k in kws):
+            continue
+        rating = p.get("rating")
+        try:
+            rating_val = float(rating) if rating else 0
+        except (TypeError, ValueError):
+            rating_val = 0
+        disc = discount_num(p)
+        out.append((p, rating_val, disc, price))
+    out.sort(key=lambda x: (-x[1], -x[2], x[3]))
+    return [x[0] for x in out]
+
+
+def build_best_pages(products):
+    """Buyer-intent comparison pages: /best/earbuds-under-2000/, etc."""
+    rel = "../../../"
+    built = []
+    for spec in BEST_PAGES:
+        items = _best_match(products, spec)
+        if not items:
+            continue
+        slug = spec["slug"]
+        page_url = f"{BASE_URL}/{spec['path']}"
+        cards = "\n".join(
+            deal_card(p, rel, pid=f"best-{slug}-{slugify(p.get('name'))}") for p in items
+        )
+        prices = [n for n in (price_num(p) for p in items) if n]
+        price_line = f"₹{min(prices)} se ₹{max(prices)} tak" if prices else "verified prices"
+        breadcrumb = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": BASE_URL + "/"},
+                {"@type": "ListItem", "position": 2, "name": "Best Picks", "item": page_url},
+            ],
+        }
+        schema = "\n  ".join(
+            [jsonld(breadcrumb), jsonld(item_list_schema(items, page_url, f"best-{slug}")), jsonld(faq_schema(spec["faq"]))]
+        )
+        crumb = (
+            f'<nav class="breadcrumb" aria-label="Breadcrumb">'
+            f'<a href="{rel}index.html">Home</a> <span aria-hidden="true">›</span> '
+            f"<span>{esc(spec['h1'])}</span></nav>"
+        )
+        doc = f"""{head(spec["title"], spec["desc"], page_url, rel=rel, head_extra=schema)}
+<body id="top">
+<!-- generated by _site_builder.py — do not edit by hand -->
+{build_header(rel)}
+<main>
+  <section class="hero">
+    <div class="container">
+      {crumb}
+      <h1>{esc(spec['h1'])}</h1>
+      <p>{esc(spec['desc'])}</p>
+      <p class="updated">{len(items)} verified picks · {price_line} · Updated {BUILT_DATE_HUMAN}</p>
+      <div class="cta-row">
+        <a class="btn btn-telegram" href="{CHANNEL_URL}" rel="noopener">Get Deals on Telegram</a>
+        <a class="btn btn-outline" href="../../deals/index.html">All deals →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head"><h2>🏆 Top Picks Comparison</h2></div>
+      <table class="comparison">
+        <thead>
+          <tr>
+            <th>Product</th><th>Price</th><th>MRP</th><th>Off</th><th>Rating</th><th>Best For</th><th>Buy</th>
+          </tr>
+        </thead>
+        <tbody>
+{"".join(f'<tr><td>{esc(p.get("name",""))}</td><td>{esc(p.get("price") or "—")}</td><td>{esc(p.get("mrp") or "—")}</td><td>{discount_num(p)}% off</td><td>{esc(p.get("rating") or "—")}/5</td><td>{esc(_best_for(p))}</td><td><a class="btn btn-deal" href="{rel}{deal_href(p.get("link") or "", product=slugify(p.get("name")), src="best_"+slug)}" rel="nofollow sponsored noopener" target="_blank">Buy on Amazon →</a></td></tr>' for p in items)}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head"><h2>🛍️ All {esc(spec['h1'].split("Under")[0].strip())} Picks</h2></div>
+      <div class="deal-grid">
+{cards}
+      </div>
+    </div>
+  </section>
+
+{faq_block(spec["faq"], "Kaise chunein aur kaise verify karein")}
+</main>
+  <p class="to-top"><a href="#top">↑ Back to top</a></p>
+{build_footer(rel)}
+</body>
+</html>
+"""
+        out_dir = SITE_DIR / spec["path"]
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "index.html").write_text(doc, encoding="utf-8")
+        built.append(spec["path"].rstrip("/"))
+    return built
+
+
+def _best_for(p):
+    name = (p.get("name") or "").lower()
+    if any(k in name for k in ["earbud", "tws", "neckband", "headphone", "airpods"]):
+        return "Calling + music"
+    if any(k in name for k in ["mixer", "grinder", "induction", "cooktop", "kettle", "cooker", "pan", "tawa"]):
+        return "Daily cooking"
+    if any(k in name for k in ["smartwatch", "watch", "colorfit", "rockerz"]):
+        return "Fitness + calls"
+    return "Everyday use"
 
 
 def build_diwali_page(products):
@@ -1394,7 +1628,7 @@ def build_product_pages(products, page_cats):
             if img
             else ""
         )
-        go_href = rel + deal_href(link)
+        go_href = rel + deal_href(link, product=slugify(name), src="site")
 
         # Product + Breadcrumb structured data (rich-result eligible)
         prod_schema = {
@@ -1667,12 +1901,14 @@ def main():
     build_blackfriday_page(products)
     page_cats = categories_with_pages(products)
     cats = build_category_pages(products)
+    best_pages = build_best_pages(products)
     prod_pages = build_product_pages(products, page_cats)
-    n_images = build_sitemap(cats, products, prod_pages)
+    n_images = build_sitemap(cats + best_pages, products, prod_pages)
     removed = cleanup_stale_product_pages()
     print(
         f"Site built: {len(products)} deals -> index.html, deals/index.html, "
-        f"diwali-sales page, {len(cats)} category page(s), {len(prod_pages)} product page(s), "
+        f"diwali-sales page, {len(cats)} category page(s), {len(best_pages)} best page(s), "
+        f"{len(prod_pages)} product page(s), "
         f"sitemap.xml ({n_images} images)"
         + (f", cleaned {removed} stale page(s)" if removed else "")
     )
