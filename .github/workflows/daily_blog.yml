@@ -1,0 +1,64 @@
+# DAILY BLOG ROUNDUP (Option 3 hybrid — cloud side)
+# ---------------------------------------------------------------
+# _site_builder.py ka ensure_daily_roundup() khud naya post banata
+# hai (7 products, rotation = last-3-posts skip) agar aaj ka post
+# missing ho. Ye workflow roz usse cloud me chala kar commit +
+# push karti hai — PC off ho tab bhi naya article live aata hai.
+#
+# Deep articles (best/how-to) = MANUAL (assistant likhta hai) —
+# ye sirf daily roundup ke liye hai.
+# Local orchestrator ki single-writer rule intact: wo apne
+# content_*_posted.json state files ka maalik hai; ye workflow
+# sirf blog_posts.json + generated site pages likhti hai.
+name: smartgahr — daily blog roundup
+
+on:
+  schedule:
+    - cron: '30 0 * * *'   # 06:00 IST daily (00:30 UTC)
+  workflow_dispatch:        # manual trigger (test ke liye)
+
+permissions:
+  contents: write
+
+jobs:
+  roundup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          # token default GITHUB_TOKEN — direct push allowed (permissions above)
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps (pillow for og images)
+        run: pip install -r requirements.txt
+
+      - name: Generate today's roundup + rebuild site
+        run: python _site_builder.py
+
+      - name: Commit & push (only if changed)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blog_posts.json netlify-redirector
+          if git diff --cached --quiet; then
+            echo "No changes — aaj ka post pehle se hai"
+            exit 0
+          fi
+          git commit -m "blog: daily roundup $(date -u +%F)"
+          # local orchestrator/simultaneous push se takkar na ho:
+          git pull --rebase origin main || true
+          for i in 1 2 3; do
+            if git push origin main; then
+              echo "pushed — Netlify auto-deploy triggered"
+              exit 0
+            fi
+            echo "push rejected (race), retry $i after rebase"
+            git pull --rebase origin main
+            sleep 10
+          done
+          echo "push failed after 3 retries"
+          exit 1
