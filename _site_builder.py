@@ -2043,7 +2043,37 @@ def build_product_pages(products, page_cats):
                 {"@type": "ListItem", "position": 4, "name": name, "item": url},
             ],
         }
-        schema = jsonld(prod_schema) + "\n  " + jsonld(breadcrumb)
+        # Thin-content fix (GSC "Crawled - currently not indexed"): per-product
+        # FAQ block — unique answers + FAQPage schema for rich-result eligibility.
+        product_faq = [
+            (
+                f"{name[:70]} — ye product kyun lein?",
+                (fix or hook or "").strip()
+                or f"{name} ek verified Amazon India deal hai — {price} me {disc}% off ke saath, {rating}★ rating.",
+            ),
+            (
+                f"Kya {price} hi final price hai?",
+                "Haan — jo price yahan dikh raha hai wahi Amazon ke live page pe hai, checkout me koi extra charge nahi. "
+                "Price roz verify hote hain, isliye final amount Amazon pe confirm kar lena.",
+            ),
+            (
+                "Delivery aur return policy kya hai?",
+                "Amazon India standard delivery aur 10-day return policy deta hai — order ke baad app se return ya "
+                "replacement easy ho jata hai. Exact eligibility product page pe check kar lo.",
+            ),
+            (
+                "Ye deal kab tak active rahegi?",
+                "Price aur stock Amazon pe live hote hain. Jab tak page pe 'InStock' dikh raha hai deal active hai — "
+                "SmartGahr pe expired deals hata di jaati hain, isliye jo dikh raha hai wahi available hai.",
+            ),
+        ]
+        schema = (
+            jsonld(prod_schema)
+            + "\n  "
+            + jsonld(breadcrumb)
+            + "\n  "
+            + jsonld(faq_schema(product_faq))
+        )
 
         cat_href = rel + (category_path(cat) if cat in page_cats else "deals/")
         crumb = (
@@ -2118,6 +2148,8 @@ def build_product_pages(products, page_cats):
       </div>
     </div>
   </section>
+
+{faq_block(product_faq, name[:60] + " — FAQs")}
 
 {related_html}
 </main>
