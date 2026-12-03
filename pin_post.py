@@ -274,109 +274,139 @@ def star_poly(cx, cy, r_out, r_in, points=5, rot=-90):
     return pts
 
 
-def card(p):
-    """v2 'Luxe BF' Pinterest card (1000x1500, 2:3).
+def _load_image_map():
+    img_map_path = ROOT / "product_images.json"
+    if not img_map_path.exists():
+        return {}
+    try:
+        data = json.loads(img_map_path.read_text(encoding="utf-8-sig"))
+        out = {}
+        for link, entry in (data or {}).items():
+            rel = entry.get("file") if isinstance(entry, dict) else entry
+            if rel:
+                p = ROOT / "netlify-redirector" / rel
+                if p.exists():
+                    out[link] = p
+        return out
+    except Exception:
+        return {}
 
-    Dark charcoal + gold frame, white product card, red starburst discount,
-    gold CTA pill, deterministic confetti (same product = same art).
-    Designed for the Black Friday search wave: BF branding in-image AND in
-    the pin title/description (see upload()).
+
+_IMG_MAP = None
+
+
+def _product_image(p):
+    global _IMG_MAP
+    if _IMG_MAP is None:
+        _IMG_MAP = _load_image_map()
+    return _IMG_MAP.get((p.get("link") or "").strip())
+
+
+def card(p):
+    """v3 Editorial Showcase Pinterest card (1000x1500, 2:3).
+
+    Warm off-white editorial background, real product photo in a soft-shadow
+    white frame, high-contrast discount badge, vector stars, outbound-click CTA,
+    and save/follow footer to maximize reach, clicks, and followers.
     """
     W, H = 1000, 1500
+    BG = (248, 246, 241)       # warm editorial off-white
+    NAVY = (15, 23, 42)        # deep slate/navy
+    CORAL = (225, 29, 72)      # vibrant discount accent
+    EMERALD = (5, 150, 105)    # price green
+    AMBER = (245, 158, 11)     # gold stars
+    MUTED = (100, 116, 139)
 
-    # --- background: charcoal -> warm charcoal vertical gradient ---
-    img = Image.new("RGB", (W, H))
-    d = ImageDraw.Draw(img)
-    top, bot = (15, 15, 19), (41, 34, 26)
-    for y in range(H):
-        t = y / H
-        d.line([(0, y), (W, y)], fill=tuple(
-            int(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
-
-    # --- deterministic bokeh rings + confetti dots ---
-    seed = sum(ord(c) for c in str(p.get("link") or p.get("name") or "deal"))
-    rnd = random.Random(seed)
-    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    od = ImageDraw.Draw(ov)
-    for i in range(7):
-        cx, cy = rnd.randint(0, W), rnd.randint(0, H)
-        r = rnd.randint(45, 150)
-        col = (212, 175, 55, 16) if i % 2 else (229, 9, 20, 14)
-        od.ellipse([cx - r, cy - r, cx + r, cy + r], outline=col, width=3)
-    for _ in range(16):
-        x, y, r = rnd.randint(40, W - 40), rnd.randint(40, H - 40), rnd.randint(3, 7)
-        od.ellipse([x - r, y - r, x + r, y + r], fill=(255, 214, 0, 42))
-    img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
+    img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
 
-    # thin gold frame
-    d.rounded_rectangle([26, 26, W - 26, H - 26], radius=52,
-                        outline=(212, 175, 55), width=4)
+    # Top accent bar
+    d.rectangle([0, 0, W, 14], fill=NAVY)
 
-    # --- header ---
-    f_brand = F("bold", 58)
-    d.text((64, 62), "Smart", font=f_brand, fill=WHITE)
+    # --- Header: Brand + Follow badge ---
+    f_brand = F("bold", 48)
+    d.text((56, 46), "Smart", font=f_brand, fill=NAVY)
     w = d.textlength("Smart", font=f_brand)
-    d.text((64 + w, 62), "Gahr", font=f_brand, fill=YELLOW)
-    d.text((64, 136), "Black Friday 2026 · handpicked deals",
-           font=F("regular", 34), fill=(195, 195, 195))
-    f_pill = F("bold", 40)
-    pt = "BF 2026"
-    pw = d.textlength(pt, font=f_pill)
-    d.rounded_rectangle([W - 64 - pw - 64, 62, W - 64, 134],
-                        radius=36, fill=(229, 9, 20))
-    d.text((W - 64 - pw - 32, 74), pt, font=f_pill, fill=WHITE)
+    d.text((56 + w, 46), "Gahr", font=f_brand, fill=CORAL)
+    d.text((56, 106), "Verified Amazon India Deals · 4★+ Only",
+           font=F("regular", 28), fill=MUTED)
 
-    # --- product card with soft shadow ---
-    ct, cb = 300, 1170
+    f_follow = F("bold", 28)
+    ft = "+ Follow @smartgahr"
+    fw = d.textlength(ft, font=f_follow)
+    d.rounded_rectangle([W - 56 - fw - 44, 50, W - 56, 106],
+                        radius=28, fill=NAVY)
+    d.text((W - 56 - fw - 22, 62), ft, font=f_follow, fill=WHITE)
+
+    # --- Hero Product Image Frame (158..700) ---
+    frame_box = [56, 162, W - 56, 700]
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sh)
-    sd.rounded_rectangle([68, 318, 956, 1190], radius=46, fill=(0, 0, 0, 120))
+    sd.rounded_rectangle([64, 174, W - 48, 712], radius=36, fill=(15, 23, 42, 24))
     img = Image.alpha_composite(img.convert("RGBA"), sh).convert("RGB")
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([56, ct, W - 56, cb], radius=46, fill=CARD)
+    d.rounded_rectangle(frame_box, radius=36, fill=WHITE, outline=(226, 232, 240), width=2)
 
-    # --- discount starburst (sits on the card's top-right corner) ---
+    img_path = _product_image(p)
+    if img_path:
+        try:
+            ph = Image.open(img_path).convert("RGB")
+            bw, bh = 760, 470
+            scale = min(bw / ph.width, bh / ph.height)
+            nw, nh = max(1, int(ph.width * scale)), max(1, int(ph.height * scale))
+            ph = ph.resize((nw, nh), Image.LANCZOS)
+            px_x = 56 + ((W - 112) - nw) // 2
+            px_y = 162 + (538 - nh) // 2
+            img.paste(ph, (px_x, px_y))
+            d = ImageDraw.Draw(img)
+        except Exception:
+            img_path = None
+
+    if not img_path:
+        cat_lbl = str(p.get("category") or "Verified Deal").upper()
+        f_ph = F("bold", 44)
+        cw = d.textlength(cat_lbl, font=f_ph)
+        d.text(((W - cw) / 2, 400), cat_lbl, font=f_ph, fill=MUTED)
+
+    # --- Discount Starburst (top-right of image frame) ---
     disc = discount_num(p)
     if disc:
-        cx, cy = 852, 332
-        d.polygon(star_poly(cx, cy, 132, 104, points=14), fill=(229, 9, 20))
-        f_b = F("heavy", 56)
+        cx, cy = 852, 214
+        d.polygon(star_poly(cx, cy, 108, 86, points=14), fill=CORAL)
+        f_b = F("heavy", 48)
         bt = f"-{disc}%"
         bw = d.textlength(bt, font=f_b)
-        d.text((cx - bw / 2, cy - 34), bt, font=f_b, fill=WHITE)
+        d.text((cx - bw / 2, cy - 28), bt, font=f_b, fill=WHITE)
 
-    # category chip
+    # --- Details Section (732..1230) ---
+    y = 732
     cat = str(p.get("category") or "Deal").strip()
-    f_chip = F("bold", 34)
+    f_chip = F("bold", 28)
     ctw = d.textlength(cat, font=f_chip)
-    d.rounded_rectangle([100, 352, 100 + ctw + 56, 416], radius=32,
-                        fill=(26, 26, 26))
-    d.text((128, 366), cat, font=f_chip, fill=YELLOW)
+    d.rounded_rectangle([56, y, 56 + ctw + 44, y + 52], radius=26, fill=(226, 232, 240))
+    d.text((78, y + 10), cat, font=f_chip, fill=NAVY)
+    y += 74
 
-    # product name
-    f_name = F("bold", 58)
-    y = 456
-    for ln in wrap(d, p.get("name", "Amazon Deal"), f_name, 700)[:3]:
-        d.text((100, y), ln, font=f_name, fill=INK)
-        y += 74
-    y += 24
+    f_name = F("bold", 50)
+    for ln in wrap(d, p.get("name", "Amazon Deal"), f_name, W - 112)[:2]:
+        d.text((56, y), ln, font=f_name, fill=NAVY)
+        y += 64
+    y += 14
 
-    # price block
+    # Price + Struck MRP
     price = str(p.get("price", "")).strip() or "₹?"
     mrp = str(p.get("mrp", "")).strip()
-    f_price = F("heavy", 128)
-    d.text((100, y), price, font=f_price, fill=GREEN)
+    f_price = F("heavy", 112)
+    d.text((56, y), price, font=f_price, fill=EMERALD)
     pw = d.textlength(price, font=f_price)
     if mrp and mrp != price:
-        f_mrp = F("regular", 54)
-        d.text((130 + pw, y + 72), mrp, font=f_mrp, fill=GREY)
+        f_mrp = F("regular", 48)
+        d.text((86 + pw, y + 54), mrp, font=f_mrp, fill=MUTED)
         mw = d.textlength(mrp, font=f_mrp)
-        d.line([(132 + pw, y + 104), (132 + pw + mw, y + 104)],
-               fill=GREY, width=5)
-    y += 196
+        d.line([(86 + pw, y + 82), (86 + pw + mw, y + 82)], fill=MUTED, width=4)
+    y += 148
 
-    # rating stars (vector — no glyph risk on CI's DejaVu)
+    # Rating stars
     rating = str(p.get("rating", "")).strip()
     try:
         rv = float(re.sub(r"[^\d.]", "", rating) or 0)
@@ -384,39 +414,33 @@ def card(p):
         rv = 0.0
     if rv:
         full = int(round(rv))
-        sx, sy = 124, y + 22
+        sx, sy = 76, y + 18
         for i in range(5):
-            col = (255, 184, 0) if i < full else (216, 216, 216)
-            d.polygon(star_poly(sx + i * 58, sy, 24, 11), fill=col)
-        d.text((sx + 5 * 58 + 6, sy - 23), f"{rating} / 5",
-               font=F("regular", 38), fill=(95, 95, 95))
-        y += 76
+            col = AMBER if i < full else (216, 216, 216)
+            d.polygon(star_poly(sx + i * 48, sy, 20, 9), fill=col)
+        d.text((sx + 5 * 48 + 8, sy - 20), f"{rating} / 5 verified rating",
+               font=F("regular", 32), fill=MUTED)
+        y += 62
 
-    # hook line
+    # Hook / value line
     fix = str(p.get("fix") or p.get("hook") or "").strip()
     if fix:
-        f_fix = F("regular", 38)
-        for ln in wrap(d, fix, f_fix, 760)[:3]:
-            d.text((100, y), ln, font=f_fix, fill=(85, 85, 85))
-            y += 50
-        y += 12
+        f_fix = F("regular", 34)
+        for ln in wrap(d, fix, f_fix, W - 112)[:2]:
+            d.text((56, y), ln, font=f_fix, fill=(51, 65, 85))
+            y += 44
 
-    # trust row: green check dot + line
-    d.ellipse([100, y + 8, 126, y + 34], fill=GREEN)
-    d.line([(106, y + 22), (112, y + 28), (120, y + 15)], fill=WHITE, width=4)
-    d.text((142, y + 2), "Amazon India · easy returns",
-           font=F("regular", 36), fill=(120, 120, 120))
-
-    # --- CTA pill + domain ---
-    d.rounded_rectangle([56, 1240, W - 56, 1384], radius=72, fill=YELLOW)
-    f_cta = F("bold", 54)
-    ct2 = "GRAB THE DEAL →"
+    # --- High-CTR Outbound CTA + Save/Follow Footer ---
+    d.rounded_rectangle([56, 1264, W - 56, 1384], radius=60, fill=CORAL)
+    f_cta = F("bold", 46)
+    ct2 = "CHECK LIVE PRICE ON AMAZON →"
     cw = d.textlength(ct2, font=f_cta)
-    d.text(((W - cw) / 2, 1284), ct2, font=f_cta, fill=INK)
-    f_dom = F("regular", 34)
-    dt = "smartgahr.in · new deals daily"
+    d.text(((W - cw) / 2, 1296), ct2, font=f_cta, fill=WHITE)
+
+    f_dom = F("bold", 30)
+    dt = "Save this Pin · Follow @smartgahr · smartgahr.in"
     dw = d.textlength(dt, font=f_dom)
-    d.text(((W - dw) / 2, 1416), dt, font=f_dom, fill=(160, 160, 160))
+    d.text(((W - dw) / 2, 1418), dt, font=f_dom, fill=NAVY)
     return img
 
 
@@ -425,7 +449,7 @@ def slug(p, i):
     # link-hash (not loop index) so CI and local renders produce identical
     # filenames — order changes as pins get deduped, hash never does.
     h = hashlib.md5(str(p.get("link", "")).encode("utf-8")).hexdigest()[:8]
-    return f"pin_v2_{h}_{name}.png"
+    return f"pin_v3_{h}_{name}.png"
 
 
 def generate(n):
@@ -533,22 +557,19 @@ def upload(items, limit=None, key_suffix=""):
             fail(f"no board found for {board_name!r}")
             continue
 
-        title = f"{p.get('name','Amazon Deal')} — {p.get('price','')} ({p.get('discount_percent','')} off)"
-        if key_suffix:
-            # v2 pass runs during the BF wave — front-load the search terms
-            # shoppers actually type ("BF 2026 deal") instead of a generic title.
-            title = (f"BF 2026 Deal: {p.get('name','Amazon Deal')} "
-                     f"{p.get('price','')} ({p.get('discount_percent','')} off)")
-        title = title[:95]  # Pinterest title cap ~100
+        # Evergreen high-CTR Pinterest SEO copy — no seasonal/BF prefixes
+        # (they go stale the day after the sale and tank search relevance).
+        title = (f"{p.get('name','Amazon Deal')} — {p.get('price','')} "
+                 f"({p.get('discount_percent','')} Off)")[:95]  # Pinterest title cap ~100
         # Never claim "under ₹999" for a ₹25,000 TV — that reads as bait and
         # kills trust on a brand-new account.
         px = price_num(p)
-        budget = "Verified Amazon India deal under ₹999" if 0 < px <= 999 else "Hand-checked Amazon India deal"
-        bf_lead = "Black Friday 2026 India deal. " if key_suffix else ""
-        desc = (f"{bf_lead}{p.get('fix') or p.get('hook','')} "
+        budget = "Verified Amazon India deal under ₹999" if 0 < px <= 999 else "Verified Amazon India deal"
+        desc = (f"{budget} · {p.get('rating','')}/5★ · "
+                f"{p.get('fix') or p.get('hook','')} "
                 f"MRP {p.get('mrp','')} → {p.get('price','')} "
-                f"({p.get('discount_percent','')} off, ⭐{p.get('rating','')}/5). "
-                f"{budget}. More daily deals: "
+                f"({p.get('discount_percent','')} off). "
+                f"Save & follow @smartgahr for daily price drops. "
                 f"smartgahr.in")[:480]
 
         # Pinterest API needs a public image URL — use image_url upload
@@ -607,12 +628,19 @@ def main():
         prods = [p for p in load_products() if str(p.get("link", "")) not in pinned]
         if not prods:
             # Every deal already pinned once (queue dry) → keep the drip alive
-            # with a second pass in the NEW v2 design. Pinterest sees a fresh
-            # image + BF-tuned title, so it reads as a new pin, not a dupe.
+            # with a second pass in the v2 design. Pinterest sees a fresh
+            # image + title, so it reads as a new pin, not a dupe.
             prods = [p for p in load_products()
                      if str(p.get("link", "")) + "|v2" not in pinned]
             key_suffix = "|v2"
             print(f"v1 queue dry -> v2 design pass: {len(prods)} deal(s)")
+        if not prods:
+            # v2 queue ALSO dry → third pass with the v3 editorial cards
+            # (pin_v3_*.png, current design) under its own dedup key.
+            prods = [p for p in load_products()
+                     if str(p.get("link", "")) + "|v3" not in pinned]
+            key_suffix = "|v3"
+            print(f"v2 queue dry -> v3 design pass: {len(prods)} deal(s)")
         prods.sort(key=commission_score, reverse=True)
         # Round-robin across categories: pure commission order sent every pin to
         # Electronics and left the other 3 boards dead. This keeps each board
