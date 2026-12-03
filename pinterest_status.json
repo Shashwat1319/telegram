@@ -1,13 +1,11 @@
 {
   "token_present": true,
-  "boards_found": 0,
-  "uploaded": 0,
+  "boards_found": 8,
+  "uploaded": 3,
   "failed": 0,
   "skipped": 0,
-  "errors": [
-    "get_boards returned no boards \u2014 token invalid/expired or missing scopes"
-  ],
-  "finished_at": "2026-12-02T11:03:41Z",
-  "limit": 5,
-  "pinned_total": 132
+  "errors": [],
+  "finished_at": "2026-12-03T07:06:48Z",
+  "limit": 3,
+  "pinned_total": 135
 }
