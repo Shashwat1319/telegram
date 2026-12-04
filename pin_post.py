@@ -522,7 +522,7 @@ def upload(items, limit=None, key_suffix=""):
             res["errors"].append(msg[:240])
         print(f"FAIL: {msg[:240]}")
 
-    token = os.environ.get("PINTEREST_ACCESS_TOKEN", "")
+    token = (os.environ.get("PINTEREST_ACCESS_TOKEN", "") or "").strip()
     if not token:
         print("PINTEREST_ACCESS_TOKEN missing — GitHub repo secret set karo.")
         res["errors"].append("PINTEREST_ACCESS_TOKEN missing in environment")
